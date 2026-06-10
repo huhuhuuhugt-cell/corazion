@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Un regalo para ti</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #fff5f5;
+            font-family: 'Arial', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* --- PANTALLA DEL REGALO --- */
+        .gift-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            transition: opacity 1s ease, transform 1s ease;
+        }
+
+        /* Botón estilo Caja de Regalo */
+        .gift-box {
+            width: 150px;
+            height: 150px;
+            background-color: #ff4d6d;
+            position: relative;
+            cursor: pointer;
+            border-radius: 10px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.15);
+            transition: transform 0.3s ease;
+        }
+
+        .gift-box:hover {
+            transform: scale(1.05);
+        }
+
+        /* Listón Horizontal */
+        .gift-box::before {
+            content: '';
+            position: absolute;
+            background-color: #fff;
+            width: 100%;
+            height: 30px;
+            top: 60px;
+            left: 0;
+        }
+
+        /* Listón Vertical */
+        .gift-box::after {
+            content: '';
+            position: absolute;
+            background-color: #fff;
+            width: 30px;
+            height: 100%;
+            left: 60px;
+            top: 0;
+        }
+
+        /* Moño del regalo */
+        .ribbon {
+            position: absolute;
+            top: -20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+        }
+        .loop {
+            width: 40px;
+            height: 30px;
+            border: 8px solid #fff;
+            border-radius: 50%;
+            display: inline-block;
+        }
+        .loop-left { transform: rotate(-20deg) translateX(5px); }
+        .loop-right { transform: rotate(20deg) translateX(-5px); }
+
+        /* Texto del botón */
+        .gift-text {
+            margin-top: 20px;
+            font-size: 1.2rem;
+            color: #ff4d6d;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        /* --- PANTALLA DEL CORAZÓN (OCULTA AL INICIO) --- */
+        .heart-container {
+            display: none;
+            opacity: 0;
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            justify-content: center;
+            align-items: center;
+            transition: opacity 1s ease;
+        }
+
+        canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        /* Texto "Hello" en el medio del corazón */
+        .center-text {
+            position: relative;
+            z-index: 2;
+            color: #ff4d6d;
+            font-size: 3rem;
+            font-weight: bold;
+            font-family: 'Georgia', serif;
+            letter-spacing: 2px;
+            text-shadow: 0 0 15px rgba(255, 255, 255, 0.9);
+            text-align: center;
+            pointer-events: none;
+            opacity: 0;
+            transform: scale(0.5);
+            transition: all 1.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        /* Clase para animar la aparición de Hello */
+        .center-text.show {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        .hidden {
+            opacity: 0;
+            transform: scale(0.5);
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="gift-container" id="giftScreen">
+        <div class="gift-box" onclick="openGift()">
+            <div class="ribbon">
+                <div class="loop loop-left"></div>
+                <div class="loop loop-right"></div>
+            </div>
+        </div>
+        <div class="gift-text">Presióname</div>
+    </div>
+
+    <div class="heart-container" id="heartScreen">
+        <div class="center-text" id="helloText">Hello</div>
+        <canvas id="heartCanvas"></canvas>
+    </div>
+
+    <script>
+        function openGift() {
+            const giftScreen = document.getElementById('giftScreen');
+            giftScreen.classList.add('hidden');
+            
+            setTimeout(() => {
+                giftScreen.style.display = 'none';
+                
+                const heartScreen = document.getElementById('heartScreen');
+                heartScreen.style.display = 'flex';
+                setTimeout(() => {
+                    heartScreen.style.opacity = '1';
+                }, 50);
+
+                // Iniciar la formación ordenada del corazón
+                initHeartAnimation();
+            }, 1000);
+        }
+
+        function initHeartAnimation() {
+            const canvas = document.getElementById('heartCanvas');
+            const ctx = canvas.getContext('2d');
+            const helloText = document.getElementById('helloText');
+
+            function resize() {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+            }
+            resize();
+
+            // Ecuación paramétrica del corazón
+            function getHeartPoint(t) {
+                const x = 16 * Math.pow(Math.sin(t), 3);
+                const y = 13 * Math.cos(t) - 5 * Math.cos(2*t) - 2 * Math.cos(3*t) - Math.cos(4*t);
+                return { x: x, y: -y };
+            }
+
+            const totalWords = 90; // Cantidad de "Te amo" que formarán la silueta
+            const particles = [];
+            const scale = Math.min(canvas.width, canvas.height) / 38; // Escala del tamaño del corazón
+
+            // Tonalidades de rosa solicitadas
+            const pinkTones = ['#ff758f', '#ff8fa3', '#ffb3c1', '#ff4d6d', '#ff0a54'];
+
+            // Crear las palabras con su posición final fija y ordenada en el perímetro
+            for (let i = 0; i < totalWords; i++) {
+                // Distribuir uniformemente el ángulo alrededor del corazón (de 0 a 2PI)
+                const t = (i / totalWords) * Math.PI * 2;
+                const pos = getHeartPoint(t);
+
+                particles.push({
+                    targetX: canvas.width / 2 + pos.x * scale,
+                    targetY: canvas.height / 2 + pos.y * scale,
+                    // Comienzan desde el centro exacto para el efecto de apertura
+                    x: canvas.width / 2,
+                    y: canvas.height / 2,
+                    word: "Te amo",
+                    fontSize: Math.floor(Math.random() * 4) + 16, // Tamaños limpios entre 16px y 20px
+                    color: pinkTones[i % pinkTones.length],
+                    alpha: 0,
+                    // Retraso escalonado para que se formen uno por uno de manera ordenada
+                    delay: i * 4, 
+                    speed: 0.04 // Velocidad de desplazamiento suave
+                });
+            }
+
+            let currentFrame = 0;
+
+            function animate() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                let totalArrived = 0;
+
+                particles.forEach(p => {
+                    if (currentFrame >= p.delay) {
+                        // Mover desde el centro a su posición final ordenada
+                        p.x += (p.targetX - p.x) * p.speed;
+                        p.y += (p.targetY - p.y) * p.speed;
+
+                        // Aparecer gradualmente
+                        if (p.alpha < 1) p.alpha += 0.03;
+                    }
+
+                    // Dibujar la palabra
+                    ctx.save();
+                    ctx.globalAlpha = p.alpha;
+                    ctx.fillStyle = p.color;
+                    ctx.font = `bold ${p.fontSize}px Arial`;
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(p.word, p.x, p.y);
+                    ctx.restore();
+
+                    // Comprobar si ya llegó a su destino final
+                    const dist = Math.hypot(p.targetX - p.x, p.targetY - p.y);
+                    if (dist < 2 && p.alpha >= 0.9) {
+                        totalArrived++;
+                    }
+                });
+
+                // Cuando el corazón esté prácticamente formado, mostramos el "Hello" en el medio
+                if (totalArrived > totalWords * 0.75) {
+                    helloText.classList.add('show');
+                }
+
+                currentFrame++;
+                requestAnimationFrame(animate);
+            }
+
+            animate();
+        }
+    </script>
+</body>
+</html>
